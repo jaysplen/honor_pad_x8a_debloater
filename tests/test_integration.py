@@ -85,14 +85,16 @@ class IntegrationTests(unittest.TestCase):
     def test_eu_previews_use_the_installed_packages_for_each_build(self):
         tips = "com.hihonor.tips"
         unknown = "com.hihonor.regionalpreload"
-        for model, market, has_tips in (
-            ("NDL-W09", 'HONOR Pad X8a 11"-WiFi', False),
-            ("NDL-L09", 'HONOR Pad X8a 11"-LTE', True),
+        for model, market, config_market, has_tips in (
+            ("NDL-W09", 'HONOR Pad X8a 11"-WiFi', "", False),
+            ("NDL-W09", "", 'HONOR Pad X8a 11"', True),
+            ("NDL-L09", 'HONOR Pad X8a 11"-LTE', "", True),
         ):
-            with self.subTest(model=model):
-                device = FakeDevice(self.directory / model)
+            with self.subTest(model=model, market=market or config_market):
+                device = FakeDevice(self.directory / f"{model}_{bool(config_market)}")
                 device.properties.update({
                     "ro.product.model": model, "ro.product.marketname": market,
+                    "ro.config.marketing_name": config_market,
                     "ro.build.display.id": f"{model} simulated build",
                 })
                 if not has_tips:

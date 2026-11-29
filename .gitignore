@@ -12,3 +12,4 @@ adbkey.pub
 /platform-tools/
 scan_*.json
 transaction_*.json
+DEBLOAT_REPORT_*.md

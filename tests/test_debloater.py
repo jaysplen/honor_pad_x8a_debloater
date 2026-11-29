@@ -36,6 +36,14 @@ class DebloatTests(unittest.TestCase):
             "ro.product.model": "NDL-W09", "ro.product.manufacturer": "Honor",
             "ro.product.marketname": 'HONOR Pad X8b 11"-WiFi',
         }))
+        self.assertTrue(d.recognized_device({
+            "ro.product.model": "NDL-W09", "ro.product.manufacturer": "HONOR",
+            "ro.product.marketname": "", "ro.config.marketing_name": 'HONOR Pad X8a 11"',
+        }))
+        self.assertFalse(d.recognized_device({
+            "ro.product.model": "NDL-W09", "ro.product.manufacturer": "HONOR",
+            "ro.product.marketname": "", "ro.config.marketing_name": 'HONOR Pad X8b 11"',
+        }))
 
     def test_parse_package_output_without_command_injection(self):
         result = d.parse_packages("package:com.hihonor.tips\npackage:com.hihonor.tips;rm -rf /\n"
@@ -178,6 +186,27 @@ Hidden system packages:
         self.assertFalse(d.can_disable(d.parse_package_state(restricted, "com.hihonor.tips")))
         with self.assertRaisesRegex(RuntimeError, "confirm installed"):
             d.parse_package_state(dump.replace("enabled=3", "enabled=9"), "com.hihonor.tips")
+
+    def test_magicos_10_android_16_dump_and_protections(self):
+        dump = """Packages:
+  Package [com.hihonor.hnofficelauncher] (658a916):
+    appId=10221
+    flags=[ SYSTEM HAS_CODE ALLOW_CLEAR_USER_DATA ]
+    pkgFlags=[ SYSTEM HAS_CODE ALLOW_CLEAR_USER_DATA ]
+    User 0: ceDataInode=35705 deDataInode=33391 installed=true hidden=false suspended=false suspendedByPrivacy=false distractionFlags=0 stopped=true enabled=0 instant=false virtual=false quarantined=false
+"""
+        state = d.parse_package_state(dump, "com.hihonor.hnofficelauncher")
+        self.assertEqual(state, d.PackageState(0, True, False))
+        self.assertTrue(d.can_disable(state))
+        self.assertTrue(d.protected("com.hihonor.mageruntime"))
+        self.assertTrue(d.protected("com.google.android.rkpdapp"))
+        inv = {
+            "installed": {"com.hihonor.android.upgradeguide"},
+            "enabled": {"com.hihonor.android.upgradeguide"},
+            "disabled": set(),
+            "system": {"com.hihonor.android.upgradeguide"},
+        }
+        self.assertFalse(d.selection(inv, "safe", ["com.hihonor.android.upgradeguide"])[0])
 
 if __name__ == "__main__":
     unittest.main()

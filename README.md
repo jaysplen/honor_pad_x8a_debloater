@@ -4,7 +4,7 @@ A Python tool that inventories a USB-connected HONOR Pad X8a and optionally disa
 
 For a first run, download and extract the source ZIP from [GitHub Releases](https://github.com/jaysplen/honor_pad_x8a_debloater/releases), then follow the setup for [Windows 11](#windows-11-native), [WSL](#run-from-wsl-over-usb), [Linux Mint, Ubuntu or Debian](#boot-linux-mint-22-from-usb), or [macOS](#macos). Python 3.9+ and ADB are the only runtime requirements.
 
-**Status.** The tests simulate ADB and package states. Real Pad X8a hardware and regional MagicOS builds still need field validation. Start with the read-only scan and preview.
+**Status.** Field-tested on a physical EU HONOR Pad X8a Wi-Fi (`NDL-W09` / `NDL-W19EEA`) from Linux Mint 22 across MagicOS 8.0 / Android 14 (`8.0.0.313` and `8.0.0.315`) and MagicOS 10.0 / Android 16 (`10.0.0.305`): `scan`, `plan`, `apply --profile safe`, `apply --profile privacy`, and `select` all succeeded cleanly, and disabled states survived both OTA updates. LTE models (`NDL-L09`, `NDL-L03`), non-EU builds, and live `restore` passes should still begin with the read-only scan and preview.
 
 ## Windows 11 (native)
 
@@ -102,7 +102,7 @@ If the packaged rules still miss the tablet, use `lsusb` with USB debugging enab
 SUBSYSTEM=="usb", ENV{DEVTYPE}=="usb_device", ATTR{idVendor}=="vvvv", ATTR{idProduct}=="pppp", TAG+="uaccess"
 ```
 
-Run `sudo udevadm control --reload-rules`, unplug and reconnect the tablet, then retry `adb devices -l`. If the tablet is absent even from `lsusb`, try a different USB data cable or port.
+Run `sudo udevadm control --reload-rules`, unplug and reconnect the tablet, then retry `adb devices -l`. If `lsusb` sees the tablet (for example `339b:107d HONOR NDL-W09`) while `adb devices -l` stays empty, MagicOS is likely advertising `mtp_msc` without an ADB interface: unlock the tablet, switch the USB notification to **Transfer files**, and enable **Allow ADB debugging in charge only mode** in Developer options (or toggle **USB debugging** off and on while plugged in). If the tablet is absent even from `lsusb`, try a different USB data cable or port.
 
 ## macOS
 
@@ -116,7 +116,7 @@ The write path requires a live USB connection to an exact supported model code w
 
 HONOR's European documentation lists **NDL-W09** for the Pad X8a Wi-Fi and **NDL-L09** for the Pad X8a LTE. Use **Settings > About tablet** to check the code. The tool accepts these codes and HONOR's 11-inch naming variants when the reported name agrees with the model. Models such as **NDL2-W09** and **NDL2-L09** are listed as the Pad X8b in Google's device catalog and are eligible for read-only scans. [HONOR EU Wi-Fi product sheet](https://www.honor.com/content/dam/honor/common/energy/product-information-sheet/german/HONOR%20Pad%20X8a_de.pdf), [HONOR EU Wi-Fi and LTE reports](https://www.honor.com/de/accessibility/), [Google Play device list](https://storage.googleapis.com/play_public/supported_devices.html)
 
-Use the same scan and conservative preview on EU firmware. The tool builds the plan from the tablet's live package inventory, so the result can vary by build. A plan with zero changes is valid if HONOR Tips is absent, disabled, or ineligible. EU coverage is based on model documentation and simulated inventories. Physical EU firmware testing is pending.
+Use the same scan and conservative preview on EU firmware. The tool builds the plan from the tablet's live package inventory, so the result can vary by build. A plan with zero changes is valid if HONOR Tips is absent, disabled, or ineligible. Physical EU Wi-Fi (`NDL-W09` / `C431`) testing confirmed `scan`, `plan`, `safe`, `privacy`, and `select` on MagicOS 8.0 (`8.0.0.313`, `8.0.0.315`) and MagicOS 10.0 (`10.0.0.305`); LTE (`NDL-L09`) hardware testing is still pending.
 
 | Selection | Scope | Expected effect |
 | --- | --- | --- |

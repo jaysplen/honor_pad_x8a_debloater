@@ -21,7 +21,7 @@ import sys
 import tempfile
 from pathlib import Path
 
-VERSION = "1.2.1"
+VERSION = "1.2.2"
 BASE = Path(__file__).resolve().parent
 DATA_DIR = BASE / "recovery"
 SUPPORTED_MODELS = {"NDL-W09", "NDL-L09", "NDL-L03"}
@@ -51,13 +51,17 @@ CATALOG = [
     Target("com.hihonor.gamecenter", "HONOR Game Center", "optional", "HONOR game store and recommendations disappear."),
     Target("com.hihonor.gameassistant", "HONOR Game Assistant", "review", "HONOR gaming enhancements unavailable."),
     Target("com.hihonor.himovie", "HONOR Video", "optional", "HONOR video player unavailable."),
+    Target("com.hihonor.hnvideoplayer", "HONOR Video (MagicOS)", "optional", "HONOR video player unavailable."),
     Target("com.hihonor.music", "HONOR Music", "optional", "HONOR music player unavailable."),
+    Target("com.hihonor.hnmusicplayer", "HONOR Music (MagicOS)", "optional", "HONOR music player unavailable."),
     Target("com.hihonor.videoeditor", "HONOR Video Editor", "optional", "Built-in video editing unavailable."),
     Target("com.hihonor.android.totemweather", "HONOR Weather", "optional", "HONOR weather app/widgets stop."),
     Target("com.hihonor.weather", "HONOR Weather (alternate)", "optional", "HONOR weather app/widgets stop."),
     Target("com.hihonor.magazine", "Magazine Unlock", "review", "Rotating lock-screen pictures stop."),
     Target("com.hihonor.browserhomepage", "HONOR browser content feed", "review", "HONOR browser homepage/news feed may stop."),
     Target("com.hihonor.hnstartupguide", "HONOR startup guide", "review", "Initial onboarding guide unavailable."),
+    Target("com.hihonor.android.upgradeguide", "HONOR Upgrade Guide", "review", "Post-OTA upgrade wizard; keep enabled for system updates."),
+    Target("com.hihonor.hnofficelauncher", "HONOR Docs launcher", "optional", "HONOR Docs launcher shortcut unavailable."),
     Target("com.facebook.appmanager", "Meta/Facebook app manager", "privacy", "Background Facebook-app updates via Meta manager stop."),
     Target("com.facebook.services", "Meta/Facebook background services", "privacy", "Meta services integration may be reduced."),
     Target("com.facebook.system", "Meta/Facebook app installer", "privacy", "Preinstalled Meta installer disabled."),
@@ -120,11 +124,12 @@ PROTECTED = {
     "com.android.externalstorage", "com.android.providers.telephony", "com.android.phone",
     "com.android.nfc", "com.android.location.fused", "com.google.android.ext.services",
     "com.google.android.ext.shared", "com.google.android.configupdater",
-    "com.google.android.gms.policy_sidecar_aps", "com.google.android.setupwizard",
+    "com.google.android.gms.policy_sidecar_aps", "com.google.android.rkpdapp", "com.google.android.setupwizard",
     "com.android.backupconfirm", "com.android.sharedstoragebackup", "com.android.providers.userdictionary",
     "com.touchtype.swiftkey", "com.swiftkey.swiftkeyconfigurator", "com.google.android.inputmethod.latin",
     "com.android.inputmethod.latin", "com.baidu.input_huawei", "com.hihonor.android.hwouc",
     "com.hihonor.ouc", "com.hihonor.hwouc", "com.hihonor.lbs", "com.hihonor.trustcircle",
+    "com.hihonor.mageruntime",
 }
 PROTECTED_PREFIXES = ("com.android.internal.", "android.", "com.qualcomm.", "com.qti.")
 if set(TARGETS) & PROTECTED:
@@ -151,8 +156,11 @@ def recognized_device(properties: dict[str, str]) -> bool:
     maker = properties.get("ro.product.manufacturer", "").strip().casefold()
     if model not in SUPPORTED_MODELS or maker != "honor":
         return False
-    market = " ".join(properties.get("ro.product.marketname", "").casefold().split())
-    return not market or MARKET_NAME_RE.fullmatch(market) is not None
+    for key in ("ro.product.marketname", "ro.config.marketing_name"):
+        market = " ".join(properties.get(key, "").casefold().split())
+        if market and MARKET_NAME_RE.fullmatch(market) is None:
+            return False
+    return True
 
 
 def in_wsl() -> bool:
@@ -284,8 +292,9 @@ class Device:
         self.serial = connection.serial
         self.transport_id = connection.transport_id
         self.properties = {key: self.shell("getprop", key) for key in
-                           ("ro.product.model", "ro.product.marketname", "ro.product.name",
-                            "ro.build.version.release", "ro.build.version.sdk", "ro.product.manufacturer",
+                           ("ro.product.model", "ro.product.marketname", "ro.config.marketing_name",
+                            "ro.product.name", "ro.build.version.release", "ro.build.version.sdk",
+                            "ro.build.version.magic", "ro.product.manufacturer",
                             "ro.build.display.id", "ro.build.fingerprint")}
         self.device_key = hashlib.sha256(self.serial.encode()).hexdigest()[:16]
 
